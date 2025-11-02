@@ -1,0 +1,262 @@
+Part A – User Login Using Servlet and HTML Form
+1️⃣ HTML Form (index.html)
+html
+Copy code
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login Page</title>
+</head>
+<body>
+  <h2>User Login</h2>
+  <form action="LoginServlet" method="post">
+    Username: <input type="text" name="username" required><br><br>
+    Password: <input type="password" name="password" required><br><br>
+    <input type="submit" value="Login">
+  </form>
+</body>
+</html>
+2️⃣ Servlet (LoginServlet.java)
+java
+Copy code
+package com.example.web;
+
+import java.io.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        // Hardcoded validation (replace with DB check if needed)
+        if ("admin".equals(username) && "12345".equals(password)) {
+            out.println("<h2>Welcome, " + username + "!</h2>");
+        } else {
+            out.println("<h3 style='color:red;'>Invalid Credentials!</h3>");
+            out.println("<a href='index.html'>Try Again</a>");
+        }
+    }
+}
+🅱️ Part B – Display Employee Records Using JDBC and Servlet
+1️⃣ HTML Search Form (employee.html)
+html
+Copy code
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employee Portal</title>
+</head>
+<body>
+  <h2>Employee Records</h2>
+  <form action="EmployeeServlet" method="get">
+    Search by Employee ID: <input type="text" name="empid">
+    <input type="submit" value="Search">
+  </form>
+  <hr>
+  <a href="EmployeeServlet">View All Employees</a>
+</body>
+</html>
+2️⃣ Servlet (EmployeeServlet.java)
+java
+Copy code
+package com.example.web;
+
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/companydb";
+    private static final String USER = "root";
+    private static final String PASS = "root";
+
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String empId = request.getParameter("empid");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(JDBC_URL, USER, PASS);
+
+            String query;
+            if (empId != null && !empId.trim().isEmpty()) {
+                query = "SELECT * FROM Employee WHERE EmpID = ?";
+            } else {
+                query = "SELECT * FROM Employee";
+            }
+
+            PreparedStatement ps = con.prepareStatement(query);
+            if (empId != null && !empId.trim().isEmpty()) {
+                ps.setInt(1, Integer.parseInt(empId));
+            }
+
+            ResultSet rs = ps.executeQuery();
+
+            out.println("<h2>Employee List</h2>");
+            out.println("<table border='1'><tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+            while (rs.next()) {
+                out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>" +
+                            rs.getString("Name") + "</td><td>" +
+                            rs.getDouble("Salary") + "</td></tr>");
+            }
+            out.println("</table>");
+
+            con.close();
+
+        } catch (Exception e) {
+            e.printStackTrace(out);
+        }
+    }
+}
+MySQL Table Example:
+
+sql
+Copy code
+CREATE DATABASE companydb;
+USE companydb;
+
+CREATE TABLE Employee (
+  EmpID INT PRIMARY KEY,
+  Name VARCHAR(50),
+  Salary DECIMAL(10,2)
+);
+
+INSERT INTO Employee VALUES (1, 'John', 55000), (2, 'Alice', 62000), (3, 'Bob', 58000);
+🅲 Part C – Student Attendance Portal Using JSP and Servlet
+1️⃣ JSP Page (attendance.jsp)
+jsp
+Copy code
+<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Attendance</title>
+</head>
+<body>
+  <h2>Student Attendance Portal</h2>
+  <form action="AttendanceServlet" method="post">
+    Student ID: <input type="text" name="studentId" required><br><br>
+    Date: <input type="date" name="date" required><br><br>
+    Status: 
+    <select name="status">
+      <option value="Present">Present</option>
+      <option value="Absent">Absent</option>
+    </select><br><br>
+    <input type="submit" value="Submit Attendance">
+  </form>
+</body>
+</html>
+2️⃣ Servlet (AttendanceServlet.java)
+java
+Copy code
+package com.example.web;
+
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class AttendanceServlet extends HttpServlet {
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/schooldb";
+    private static final String USER = "root";
+    private static final String PASS = "root";
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String studentId = request.getParameter("studentId");
+        String date = request.getParameter("date");
+        String status = request.getParameter("status");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(JDBC_URL, USER, PASS);
+
+            String query = "INSERT INTO Attendance(StudentID, Date, Status) VALUES (?, ?, ?)";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setString(1, studentId);
+            ps.setString(2, date);
+            ps.setString(3, status);
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                out.println("<h3>Attendance recorded successfully!</h3>");
+                out.println("<a href='attendance.jsp'>Record Another</a>");
+            } else {
+                out.println("<h3 style='color:red;'>Error saving attendance!</h3>");
+            }
+
+            con.close();
+        } catch (Exception e) {
+            e.printStackTrace(out);
+        }
+    }
+}
+MySQL Table Example:
+
+sql
+Copy code
+CREATE DATABASE schooldb;
+USE schooldb;
+
+CREATE TABLE Attendance (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  StudentID VARCHAR(20),
+  Date DATE,
+  Status VARCHAR(10)
+);
+⚙️ web.xml (Deployment Descriptor)
+Place in WEB-INF/web.xml:
+
+xml
+Copy code
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee
+                             https://jakarta.ee/xml/ns/jakartaee/web-app_5_0.xsd"
+         version="5.0">
+
+  <servlet>
+    <servlet-name>LoginServlet</servlet-name>
+    <servlet-class>com.example.web.LoginServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>LoginServlet</servlet-name>
+    <url-pattern>/LoginServlet</url-pattern>
+  </servlet-mapping>
+
+  <servlet>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <servlet-class>com.example.web.EmployeeServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <url-pattern>/EmployeeServlet</url-pattern>
+  </servlet-mapping>
+
+  <servlet>
+    <servlet-name>AttendanceServlet</servlet-name>
+    <servlet-class>com.example.web.AttendanceServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>AttendanceServlet</servlet-name>
+    <url-pattern>/AttendanceServlet</url-pattern>
+  </servlet-mapping>
+
+</web-app>
